@@ -1,4 +1,4 @@
-types = {}; 
+types = {};
 types[129] = '' --Player Ship
 types[130] = '' --Player Ship B button Projectile
 types[131] = '' --Player A button Projectile
@@ -76,11 +76,6 @@ types[215] = '' -- Non-required boss turret type
 types[216] = '' --Non-required turret, passive
 types[217] = 'Bubble'
 
-objectStart = 0x528;
-yOffset = 0x28A;
-xOffset = 0x270;
-hpOffset = 0x23C;
-
 function typeLookUp(type)
 	lookUp = types[type];
 	if lookUp ~= nill then
@@ -90,35 +85,56 @@ function typeLookUp(type)
 	return type;
 end
 
+local function toSignedByte(b)
+    if b > 127 then
+        return b - 256
+    else
+        return b
+    end
+end
+
+local function toHex(b)
+    return string.format("%02X", b)
+end
+
+local startAddr = 0x0528
+local function getEnemy(n)
+
+    local eStart = startAddr + (n - 1)
+    local enemy = {
+        offset = eStart,
+        type = memory.readbyte(eStart),
+        x = memory.readbyte(eStart + 0x270),
+        y = memory.readbyte(eStart + 0x28A),
+        hp = memory.readbyte(eStart + 0x23C)
+    }
+
+    return enemy;
+end
+
+local function drawEnemy(e)
+    if e.type == 0 then
+        return
+    end
+
+    local typeText = typeLookUp(e.type)
+    local color = 'gray'
+    if typeText ~= '' then
+        color = 'green'
+    end
+    gui.drawRectangle(e.x - 16, e.y - 8, 16, 16, color)
+    if (e.hp > 1) then
+        gui.drawText(e.x, e.y, e.hp, color)
+    end
+end
+
 while true do
 	gui.clearGraphics();
-	for i=0,25,1 do
-		type = memory.readbyte(objectStart + i);
-		hp = memory.readbyte(objectStart + hpOffset + i);
-
-		if type > 0 then
-			--console.log('y addr: ' .. string.format("%x", startHPAddr + i + yOffset))
-			y = memory.readbyte(objectStart + i + yOffset);
-			x = memory.readbyte(objectStart + i + xOffset);
-			--gui.drawText(i * 16, 32, y)
-			--gui.drawLine(0, y, 256, y)
-			--gui.drawLine(x, 0, x, 256)
-			typeText = typeLookUp(type)
-			if (typeText ~= '') then
-				gui.drawBox(x-16, y-8, x, y+8, 'green')
-				gui.drawText(x-16, y+8, typeLookUp(type))
-
-				if hp > 0 then
-					gui.drawText(x-16, y-24, 'hp:' .. hp)
-				end
-			end			
-		end
+	for i = 1, 26, 1 do
+        local e = getEnemy(i)
+        drawEnemy(e)
 	end
 
-	hp = 0;
-	x = 0;
-	y = 0;
-	i = 0;
 	emu.frameadvance();
 end
 
